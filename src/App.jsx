@@ -11,6 +11,9 @@ import { EvaluasiView } from './components/modules/EvaluasiView';
 
 export default function App() {
   const [activeMenu, setActiveMenu] = useState('dashboard');
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -133,7 +136,7 @@ export default function App() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center text-slate-700 font-medium">
+      <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center text-slate-700 font-medium px-4 text-center">
         Memuat data SIPKUL-UPN dari Supabase...
       </div>
     );
@@ -141,16 +144,24 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] flex text-slate-800 font-sans">
-      <Sidebar activeMenu={activeMenu} onSelectMenu={setActiveMenu} />
+      <Sidebar
+        activeMenu={activeMenu}
+        onSelectMenu={setActiveMenu}
+        isCollapsed={isSidebarCollapsed}
+        onToggleCollapse={() => setIsSidebarCollapsed((prev) => !prev)}
+        isMobileOpen={isMobileMenuOpen}
+        onCloseMobile={() => setIsMobileMenuOpen(false)}
+      />
 
       <div className="flex-1 flex flex-col min-w-0">
         <Header
           activeMenu={activeMenu}
           ahpResult={ahpResult}
           totalAlternatives={alternatives.length}
+          onOpenMobileMenu={() => setIsMobileMenuOpen(true)}
         />
 
-        <main className="p-8 max-w-7xl w-full mx-auto">
+        <main className="p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
           {activeMenu === 'dashboard' && (
             <DashboardView
               criteria={criteria}

@@ -1,4 +1,4 @@
-import { CheckCircle2, AlertTriangle } from 'lucide-react';
+import { CheckCircle2, AlertTriangle, Menu } from 'lucide-react';
 import { Badge } from '../ui/Badge';
 import { formatDecimal } from '../../utils/formatters';
 
@@ -10,19 +10,35 @@ const PAGE_TITLES = {
   evaluasi: 'Hasil Akhir & Analisis Sensitivitas'
 };
 
-export function Header({ activeMenu, ahpResult, totalAlternatives }) {
+export function Header({
+  activeMenu,
+  ahpResult,
+  totalAlternatives,
+  onOpenMobileMenu
+}) {
   return (
-    <header className="bg-white border-b border-slate-200 px-8 py-4 flex flex-wrap items-center justify-between gap-4">
-      <div>
-        <h2 className="text-lg font-bold text-slate-900 tracking-tight">
-          {PAGE_TITLES[activeMenu] || 'SIPKUL-UPN'}
-        </h2>
-        <p className="text-xs text-slate-500 mt-0.5">
-          Studi Kasus: Pemilihan Tempat Makan Sekitar Kampus UPN &quot;Veteran&quot; Jawa Timur
-        </p>
+    <header className="bg-white border-b border-slate-200 px-4 sm:px-8 py-4 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-30">
+      <div className="flex items-center gap-3 min-w-0">
+        {/* Tombol Buka Menu di Ponsel */}
+        <button
+          onClick={onOpenMobileMenu}
+          aria-label="Buka Menu Navigasi"
+          className="lg:hidden p-2 -ml-1 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100 transition cursor-pointer shrink-0"
+        >
+          <Menu className="w-5 h-5" />
+        </button>
+
+        <div className="min-w-0">
+          <h2 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight truncate">
+            {PAGE_TITLES[activeMenu] || 'SIPKUL-UPN'}
+          </h2>
+          <p className="text-xs text-slate-500 mt-0.5 truncate">
+            Studi Kasus: Tempat Makan Sekitar UPN &quot;Veteran&quot; Jawa Timur
+          </p>
+        </div>
       </div>
 
-      <div className="flex items-center gap-2.5">
+      <div className="flex flex-wrap items-center gap-2">
         {ahpResult && (
           <Badge variant={ahpResult.isConsistent ? 'success' : 'danger'}>
             {ahpResult.isConsistent ? (
@@ -34,7 +50,7 @@ export function Header({ activeMenu, ahpResult, totalAlternatives }) {
             {ahpResult.isConsistent ? 'KONSISTEN' : 'TIDAK KONSISTEN'})
           </Badge>
         )}
-        <Badge variant="neutral">{totalAlternatives} Alternatif Aktif</Badge>
+        <Badge variant="neutral">{totalAlternatives} Alternatif</Badge>
       </div>
     </header>
   );
