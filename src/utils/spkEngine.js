@@ -81,7 +81,7 @@ export function calculateSAW(alternatives, weightMap) {
     C2: Math.min(...alternatives.map((a) => Number(a.c2_distance))),
     C3: Math.max(...alternatives.map((a) => Number(a.c3_rating))),
     C4: Math.max(...alternatives.map((a) => Number(a.c4_menu_count))),
-    C5: Math.max(...alternatives.map((a) => Number(a.c5_service_score)))
+    C5: Math.max(...alternatives.map((a) => Number(a.c5_dine_in)))
   };
 
   // 2. Normalisasi (R) & Matriks Terbobot (W * R)
@@ -90,7 +90,7 @@ export function calculateSAW(alternatives, weightMap) {
     const r2 = Number(alt.c2_distance) > 0 ? refs.C2 / Number(alt.c2_distance) : 0;
     const r3 = refs.C3 > 0 ? Number(alt.c3_rating) / refs.C3 : 0;
     const r4 = refs.C4 > 0 ? Number(alt.c4_menu_count) / refs.C4 : 0;
-    const r5 = refs.C5 > 0 ? Number(alt.c5_service_score) / refs.C5 : 0;
+    const r5 = refs.C5 > 0 ? Number(alt.c5_dine_in) / refs.C5 : 0;
 
     const w1 = r1 * (weightMap.C1 || 0);
     const w2 = r2 * (weightMap.C2 || 0);

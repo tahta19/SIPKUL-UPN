@@ -23,7 +23,7 @@ export function DataMasterView({
     c2_distance: '',
     c3_rating: '',
     c4_menu_count: '',
-    c5_service_score: 3
+    c5_dine_in: 1
   });
 
   const filteredAlternatives = alternatives.filter(
@@ -36,7 +36,8 @@ export function DataMasterView({
     e.preventDefault();
     const success = await onAddAlternative({
       ...newAlt,
-      code: newAlt.code || `A${alternatives.length + 1}`
+      code: newAlt.code || `A${alternatives.length + 1}`,
+      c5_dine_in: Number(newAlt.c5_dine_in)
     });
     if (success) {
       setNewAlt({
@@ -46,7 +47,7 @@ export function DataMasterView({
         c2_distance: '',
         c3_rating: '',
         c4_menu_count: '',
-        c5_service_score: 3
+        c5_dine_in: 1
       });
       setShowAddForm(false);
     }
@@ -170,17 +171,17 @@ export function DataMasterView({
                     className="w-1/2 px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-[#EA580C]"
                   />
                   <select
-                    value={newAlt.c5_service_score}
+                    value={newAlt.c5_dine_in}
                     onChange={(e) =>
-                      setNewAlt({ ...newAlt, c5_service_score: e.target.value })
+                      setNewAlt({
+                        ...newAlt,
+                        c5_dine_in: Number(e.target.value)
+                      })
                     }
                     className="w-1/2 px-2 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-[#EA580C]"
                   >
-                    {[1, 2, 3, 4, 5].map((n) => (
-                      <option key={n} value={n}>
-                        Layanan: {n}
-                      </option>
-                    ))}
+                    <option value={1}>Dine-In: Tersedia (1)</option>
+                    <option value={0}>Dine-In: Tidak (0)</option>
                   </select>
                 </div>
               </div>
@@ -221,7 +222,7 @@ export function DataMasterView({
               { label: 'C2 Jarak', align: 'right' },
               { label: 'C3 Rating', align: 'right' },
               { label: 'C4 Menu', align: 'right' },
-              { label: 'C5 Layanan', align: 'right' },
+              { label: 'C5 Dine-In', align: 'center' },
               { label: 'Aksi', align: 'center' }
             ]}
           >
@@ -245,8 +246,16 @@ export function DataMasterView({
                 <td className="py-2.5 px-4 text-right tabular-nums">
                   {alt.c4_menu_count}
                 </td>
-                <td className="py-2.5 px-4 text-right tabular-nums">
-                  {alt.c5_service_score}
+                <td className="py-2.5 px-4 text-center">
+                  <Badge
+                    variant={
+                      Number(alt.c5_dine_in) === 1 ? 'benefit' : 'neutral'
+                    }
+                  >
+                    {Number(alt.c5_dine_in) === 1
+                      ? 'Tersedia (1)'
+                      : 'Tidak (0)'}
+                  </Badge>
                 </td>
                 <td className="py-2.5 px-4 text-center">
                   <button

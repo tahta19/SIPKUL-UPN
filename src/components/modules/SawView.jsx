@@ -22,7 +22,7 @@ export function SawView({ sawResult }) {
     { label: 'C2 (Jarak)', align: 'right' },
     { label: 'C3 (Rating)', align: 'right' },
     { label: 'C4 (Menu)', align: 'right' },
-    { label: 'C5 (Layanan)', align: 'right' }
+    { label: 'C5 (Dine-In)', align: 'right' }
   ];
 
   const headers =
@@ -101,7 +101,7 @@ export function SawView({ sawResult }) {
                     {row.c4_menu_count}
                   </td>
                   <td className="p-3 text-right tabular-nums">
-                    {row.c5_service_score}
+                    {row.c5_dine_in}
                   </td>
                 </>
               )}
