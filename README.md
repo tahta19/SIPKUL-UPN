@@ -93,6 +93,3 @@ Jalankan server pengembangan
 Bash
 npm run dev
 Buka http://localhost:5173 pada browser untuk mengakses aplikasi.
-
-
-Jangan lupa sesuaikan bagian `USERNAME-KAMU` pada link `git clone` di bagian bawah (dan kamu juga
