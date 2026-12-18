@@ -53,7 +53,7 @@ export function EvaluasiView({ criteria, alternatives, ahpResult, sawResult }) {
     Jarak: Number(item.w.C2.toFixed(4)),
     Rating: Number(item.w.C3.toFixed(4)),
     Menu: Number(item.w.C4.toFixed(4)),
-    Layanan: Number(item.w.C5.toFixed(4))
+    Parkir: Number(item.w.C5.toFixed(4))
   }));
 
   return (
@@ -79,7 +79,7 @@ export function EvaluasiView({ criteria, alternatives, ahpResult, sawResult }) {
               <Bar dataKey="Rating" stackId="a" fill="#10B981" />
               <Bar dataKey="Menu" stackId="a" fill="#F59E0B" />
               <Bar
-                dataKey="Layanan"
+                dataKey="Parkir"
                 stackId="a"
                 fill="#0284C7"
                 radius={[4, 4, 0, 0]}

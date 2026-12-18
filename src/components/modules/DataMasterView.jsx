@@ -4,7 +4,12 @@ import { Card } from '../ui/Card';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { DataTable } from '../ui/DataTable';
-import { formatPercent, formatRupiah } from '../../utils/formatters';
+import {
+  formatPercent,
+  formatRupiah,
+  PARKING_OPTIONS,
+  formatParkingLabel
+} from '../../utils/formatters';
 
 export function DataMasterView({
   criteria,
@@ -23,7 +28,7 @@ export function DataMasterView({
     c2_distance: '',
     c3_rating: '',
     c4_menu_count: '',
-    c5_dine_in: 1
+    c5_parking_score: 3
   });
 
   const filteredAlternatives = alternatives.filter(
@@ -37,7 +42,7 @@ export function DataMasterView({
     const success = await onAddAlternative({
       ...newAlt,
       code: newAlt.code || `A${alternatives.length + 1}`,
-      c5_dine_in: Number(newAlt.c5_dine_in)
+      c5_parking_score: Number(newAlt.c5_parking_score)
     });
     if (success) {
       setNewAlt({
@@ -47,7 +52,7 @@ export function DataMasterView({
         c2_distance: '',
         c3_rating: '',
         c4_menu_count: '',
-        c5_dine_in: 1
+        c5_parking_score: 3
       });
       setShowAddForm(false);
     }
@@ -159,31 +164,32 @@ export function DataMasterView({
                   }
                   className="px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-[#EA580C]"
                 />
-                <div className="flex gap-2">
-                  <input
-                    type="number"
-                    required
-                    placeholder="C4: Jml Menu *"
-                    value={newAlt.c4_menu_count}
-                    onChange={(e) =>
-                      setNewAlt({ ...newAlt, c4_menu_count: e.target.value })
-                    }
-                    className="w-1/2 px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-[#EA580C]"
-                  />
-                  <select
-                    value={newAlt.c5_dine_in}
-                    onChange={(e) =>
-                      setNewAlt({
-                        ...newAlt,
-                        c5_dine_in: Number(e.target.value)
-                      })
-                    }
-                    className="w-1/2 px-2 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-[#EA580C]"
-                  >
-                    <option value={1}>Dine-In: Tersedia (1)</option>
-                    <option value={0}>Dine-In: Tidak (0)</option>
-                  </select>
-                </div>
+                <input
+                  type="number"
+                  required
+                  placeholder="C4: Jml Menu *"
+                  value={newAlt.c4_menu_count}
+                  onChange={(e) =>
+                    setNewAlt({ ...newAlt, c4_menu_count: e.target.value })
+                  }
+                  className="px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-[#EA580C]"
+                />
+                <select
+                  value={newAlt.c5_parking_score}
+                  onChange={(e) =>
+                    setNewAlt({
+                      ...newAlt,
+                      c5_parking_score: Number(e.target.value)
+                    })
+                  }
+                  className="px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg md:col-span-4 focus:outline-none focus:border-[#EA580C]"
+                >
+                  {PARKING_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      C5 Parkir: {opt.label}
+                    </option>
+                  ))}
+                </select>
               </div>
               <div className="flex justify-end gap-2">
                 <Button
@@ -222,7 +228,7 @@ export function DataMasterView({
               { label: 'C2 Jarak', align: 'right' },
               { label: 'C3 Rating', align: 'right' },
               { label: 'C4 Menu', align: 'right' },
-              { label: 'C5 Dine-In', align: 'center' },
+              { label: 'C5 Parkir', align: 'center' },
               { label: 'Aksi', align: 'center' }
             ]}
           >
@@ -249,12 +255,10 @@ export function DataMasterView({
                 <td className="py-2.5 px-4 text-center">
                   <Badge
                     variant={
-                      Number(alt.c5_dine_in) === 1 ? 'benefit' : 'neutral'
+                      Number(alt.c5_parking_score) >= 3 ? 'benefit' : 'neutral'
                     }
                   >
-                    {Number(alt.c5_dine_in) === 1
-                      ? 'Tersedia (1)'
-                      : 'Tidak (0)'}
+                    {formatParkingLabel(alt.c5_parking_score, true)}
                   </Badge>
                 </td>
                 <td className="py-2.5 px-4 text-center">

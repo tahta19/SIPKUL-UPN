@@ -115,7 +115,7 @@ export default function App() {
         c2_distance: Number(newAlt.c2_distance),
         c3_rating: Number(newAlt.c3_rating),
         c4_menu_count: Number(newAlt.c4_menu_count),
-        c5_service_score: Number(newAlt.c5_service_score)
+        c5_parking_score: Number(newAlt.c5_parking_score)
       }
     ]);
     setSaving(false);
