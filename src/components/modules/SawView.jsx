@@ -10,8 +10,8 @@ const SAW_TABS = [
   { id: 'V', label: '3. Matriks Terbobot & Skor (Vi)' }
 ];
 
-export function SawView({ sawResult }) {
-  const [sawStep, setSawStep] = useState('R');
+export function SawView({ sawResult, initialStep = 'R' }) {
+  const [sawStep, setSawStep] = useState(initialStep);
 
   if (!sawResult) return null;
 

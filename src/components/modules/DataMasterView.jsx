@@ -1,12 +1,14 @@
-import { useState } from 'react';
-import { Plus, Trash2, Search } from 'lucide-react';
+import { useState, useMemo } from 'react';
+import { Plus, Trash2, Search, Award, X } from 'lucide-react';
 import { Card } from '../ui/Card';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { DataTable } from '../ui/DataTable';
 import {
+  formatDecimal,
   formatPercent,
   formatRupiah,
+  PRICE_OPTIONS,
   PARKING_OPTIONS,
   formatParkingLabel
 } from '../../utils/formatters';
@@ -17,19 +19,31 @@ export function DataMasterView({
   ahpResult,
   saving,
   onAddAlternative,
-  onDeleteAlternative
+  onDeleteAlternative,
+  onGoToRanking
 }) {
   const [showAddForm, setShowAddForm] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+  const [modalResult, setModalResult] = useState(null);
   const [newAlt, setNewAlt] = useState({
-    code: '',
     name: '',
-    c1_price: '',
+    c1_price: 25000,
     c2_distance: '',
     c3_rating: '',
     c4_menu_count: '',
     c5_parking_score: 3
   });
+
+  // Hitung kode otomatis dari angka terbesar yang ada di database (misal A34 -> A35)
+  const nextCode = useMemo(() => {
+    if (!alternatives || alternatives.length === 0) return 'A1';
+    const maxNum = alternatives.reduce((max, alt) => {
+      const match = String(alt.code || '').match(/\d+/);
+      const num = match ? parseInt(match[0], 10) : 0;
+      return num > max ? num : max;
+    }, 0);
+    return `A${maxNum + 1}`;
+  }, [alternatives]);
 
   const filteredAlternatives = alternatives.filter(
     (a) =>
@@ -39,22 +53,57 @@ export function DataMasterView({
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const success = await onAddAlternative({
+
+    const distance = Number(newAlt.c2_distance);
+    const rating = Number(newAlt.c3_rating);
+    const menuCount = Number(newAlt.c4_menu_count);
+
+    // Validasi tambahan agar tidak bisa 0 atau minus
+    if (!newAlt.name.trim()) {
+      alert('Nama Tempat Makan wajib diisi.');
+      return;
+    }
+    if (distance <= 0) {
+      alert('C2 (Jarak) harus lebih dari 0 meter.');
+      return;
+    }
+    if (rating < 1 || rating > 5) {
+      alert('C3 (Rating) harus berada di antara 1.0 hingga 5.0.');
+      return;
+    }
+    if (menuCount <= 0) {
+      alert('C4 (Jumlah Menu) harus lebih dari 0.');
+      return;
+    }
+
+    const response = await onAddAlternative({
       ...newAlt,
-      code: newAlt.code || `A${alternatives.length + 1}`,
+      name: newAlt.name.trim(),
+      code: nextCode,
+      c1_price: Number(newAlt.c1_price),
+      c2_distance: distance,
+      c3_rating: rating,
+      c4_menu_count: menuCount,
       c5_parking_score: Number(newAlt.c5_parking_score)
     });
-    if (success) {
+
+    if (response?.success) {
       setNewAlt({
-        code: '',
         name: '',
-        c1_price: '',
+        c1_price: 25000,
         c2_distance: '',
         c3_rating: '',
         c4_menu_count: '',
         c5_parking_score: 3
       });
       setShowAddForm(false);
+
+      if (response.result) {
+        setModalResult({
+          item: response.result,
+          total: response.totalAlternatives
+        });
+      }
     }
   };
 
@@ -116,12 +165,15 @@ export function DataMasterView({
                 Input Data Tempat Makan Baru
               </h4>
               <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+                {/* Kode Otomatis & Tidak Bisa Diedit */}
                 <input
                   type="text"
-                  placeholder={`Kode (misal A${alternatives.length + 1})`}
-                  value={newAlt.code}
-                  onChange={(e) => setNewAlt({ ...newAlt, code: e.target.value })}
-                  className="px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-[#EA580C]"
+                  value={nextCode}
+                  required
+                  readOnly
+                  disabled
+                  title="Kode terisi otomatis berdasarkan nomor terakhir di database"
+                  className="px-3 py-2 text-sm bg-slate-100 text-slate-600 font-bold border border-slate-300 rounded-lg cursor-not-allowed"
                 />
                 <input
                   type="text"
@@ -131,18 +183,24 @@ export function DataMasterView({
                   onChange={(e) => setNewAlt({ ...newAlt, name: e.target.value })}
                   className="px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg md:col-span-3 focus:outline-none focus:border-[#EA580C]"
                 />
-                <input
-                  type="number"
+                {/* Dropdown Range Harga Google Maps */}
+                <select
                   required
-                  placeholder="C1: Harga (Rp) *"
                   value={newAlt.c1_price}
                   onChange={(e) =>
-                    setNewAlt({ ...newAlt, c1_price: e.target.value })
+                    setNewAlt({ ...newAlt, c1_price: Number(e.target.value) })
                   }
                   className="px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-[#EA580C]"
-                />
+                >
+                  {PRICE_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      C1: {opt.label}
+                    </option>
+                  ))}
+                </select>
                 <input
                   type="number"
+                  min="1"
                   required
                   placeholder="C2: Jarak (meter) *"
                   value={newAlt.c2_distance}
@@ -166,6 +224,7 @@ export function DataMasterView({
                 />
                 <input
                   type="number"
+                  min="1"
                   required
                   placeholder="C4: Jml Menu *"
                   value={newAlt.c4_menu_count}
@@ -175,6 +234,7 @@ export function DataMasterView({
                   className="px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-[#EA580C]"
                 />
                 <select
+                  required
                   value={newAlt.c5_parking_score}
                   onChange={(e) =>
                     setNewAlt({
@@ -275,6 +335,127 @@ export function DataMasterView({
           </DataTable>
         </div>
       </Card>
+
+      {/* Modal Hasil Perhitungan SAW setelah Tambah Alternatif */}
+      {modalResult && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-md w-full overflow-hidden">
+            {/* Header Modal */}
+            <div className="p-5 bg-orange-50/70 border-b border-orange-100 flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-full bg-[#EA580C] text-white flex items-center justify-center shrink-0">
+                  <Award className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-slate-900 text-base">
+                    Alternatif Berhasil Ditambahkan!
+                  </h3>
+                  <p className="text-xs text-slate-600 mt-0.5">
+                    {modalResult.item.code} - {modalResult.item.name}
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setModalResult(null)}
+                className="p-1 text-slate-400 hover:text-slate-600 rounded-lg cursor-pointer"
+                title="Tutup"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Isi Hasil Peringkat */}
+            <div className="p-5 space-y-4">
+              <div className="grid grid-cols-2 gap-3">
+                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 text-center">
+                  <p className="text-xs text-slate-500 font-medium">
+                    Peringkat Saat Ini
+                  </p>
+                  <p className="text-2xl font-bold text-[#EA580C] mt-1 tabular-nums">
+                    #{modalResult.item.rank}
+                  </p>
+                  <p className="text-[11px] text-slate-500 mt-0.5">
+                    dari {modalResult.total} tempat
+                  </p>
+                </div>
+                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 text-center">
+                  <p className="text-xs text-slate-500 font-medium">
+                    Nilai Preferensi (Vi)
+                  </p>
+                  <p className="text-2xl font-bold text-slate-900 mt-1 tabular-nums">
+                    {formatDecimal(modalResult.item.score, 4)}
+                  </p>
+                  <p className="text-[11px] text-slate-500 mt-0.5">
+                    Skor akhir SAW
+                  </p>
+                </div>
+              </div>
+
+              {/* Rincian Data Input & Nilai Terbobot */}
+              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs space-y-1.5">
+                <p className="font-semibold text-slate-700 mb-2">
+                  Rincian Data & Nilai Terbobot:
+                </p>
+                <div className="flex justify-between">
+                  <span className="text-slate-600">
+                    C1 Harga ({formatRupiah(modalResult.item.c1_price)})
+                  </span>
+                  <span className="font-mono font-semibold text-slate-800">
+                    {formatDecimal(modalResult.item.w.C1, 4)}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-600">
+                    C2 Jarak ({modalResult.item.c2_distance} m)
+                  </span>
+                  <span className="font-mono font-semibold text-slate-800">
+                    {formatDecimal(modalResult.item.w.C2, 4)}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-600">
+                    C3 Rating (★ {modalResult.item.c3_rating})
+                  </span>
+                  <span className="font-mono font-semibold text-slate-800">
+                    {formatDecimal(modalResult.item.w.C3, 4)}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-600">
+                    C4 Variasi Menu ({modalResult.item.c4_menu_count})
+                  </span>
+                  <span className="font-mono font-semibold text-slate-800">
+                    {formatDecimal(modalResult.item.w.C4, 4)}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-600">
+                    C5 Parkir ({formatParkingLabel(modalResult.item.c5_parking_score, true)})
+                  </span>
+                  <span className="font-mono font-semibold text-slate-800">
+                    {formatDecimal(modalResult.item.w.C5, 4)}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Tombol Aksi Modal */}
+            <div className="px-5 py-4 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+              <Button variant="secondary" onClick={() => setModalResult(null)}>
+                Tutup
+              </Button>
+              <Button
+                onClick={() => {
+                  setModalResult(null);
+                  if (onGoToRanking) onGoToRanking();
+                }}
+              >
+                Lihat Pemeringkatan
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

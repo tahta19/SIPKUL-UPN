@@ -14,6 +14,14 @@ export function formatPercent(value, digits = 2) {
   return `${num.toFixed(digits)}%`;
 }
 
+export const PRICE_OPTIONS = [
+  { value: 25000, label: 'Rp 1 – Rp 25.000' },
+  { value: 50000, label: 'Rp 25.000 – Rp 50.000' },
+  { value: 75000, label: 'Rp 50.000 – Rp 75.000' },
+  { value: 100000, label: 'Rp 75.000 – Rp 100.000' },
+  { value: 150000, label: 'Rp 100.000 – Rp 150.000+' }
+];
+
 export const PARKING_OPTIONS = [
   {
     value: 1,

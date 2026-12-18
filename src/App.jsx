@@ -11,6 +11,7 @@ import { EvaluasiView } from './components/modules/EvaluasiView';
 
 export default function App() {
   const [activeMenu, setActiveMenu] = useState('dashboard');
+  const [sawInitialStep, setSawInitialStep] = useState('R');
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
@@ -107,31 +108,62 @@ export default function App() {
 
   const handleAddAlternative = async (newAlt) => {
     setSaving(true);
-    const { error } = await supabase.from('alternatives').insert([
-      {
-        code: newAlt.code,
-        name: newAlt.name,
-        c1_price: Number(newAlt.c1_price),
-        c2_distance: Number(newAlt.c2_distance),
-        c3_rating: Number(newAlt.c3_rating),
-        c4_menu_count: Number(newAlt.c4_menu_count),
-        c5_parking_score: Number(newAlt.c5_parking_score)
-      }
-    ]);
+    const { data: inserted, error } = await supabase
+      .from('alternatives')
+      .insert([
+        {
+          code: newAlt.code,
+          name: newAlt.name,
+          c1_price: Number(newAlt.c1_price),
+          c2_distance: Number(newAlt.c2_distance),
+          c3_rating: Number(newAlt.c3_rating),
+          c4_menu_count: Number(newAlt.c4_menu_count),
+          c5_parking_score: Number(newAlt.c5_parking_score)
+        }
+      ])
+      .select()
+      .single();
+
     setSaving(false);
 
     if (error) {
       alert('Gagal menambah data: ' + error.message);
-      return false;
+      return { success: false };
     }
-    await fetchData();
-    return true;
+
+    // Ambil data terbaru & hitung ulang agar modal langsung menampilkan ranking akurat
+    const { data: latestAlts } = await supabase
+      .from('alternatives')
+      .select('*')
+      .order('id', { ascending: true });
+
+    if (latestAlts) {
+      setAlternatives(latestAlts);
+    }
+
+    const targetCode = inserted?.code || newAlt.code;
+    const freshSaw =
+      ahpResult && latestAlts
+        ? calculateSAW(latestAlts, ahpResult.weightMap)
+        : null;
+    const rankedItem = freshSaw?.ranked.find((item) => item.code === targetCode);
+
+    return {
+      success: true,
+      result: rankedItem || null,
+      totalAlternatives: latestAlts ? latestAlts.length : alternatives.length
+    };
   };
 
   const handleDeleteAlternative = async (id, name) => {
     if (!window.confirm(`Hapus "${name}" dari database?`)) return;
     await supabase.from('alternatives').delete().eq('id', id);
     fetchData();
+  };
+
+  const handleGoToRanking = () => {
+    setSawInitialStep('V');
+    setActiveMenu('saw');
   };
 
   if (loading) {
@@ -179,6 +211,7 @@ export default function App() {
               saving={saving}
               onAddAlternative={handleAddAlternative}
               onDeleteAlternative={handleDeleteAlternative}
+              onGoToRanking={handleGoToRanking}
             />
           )}
 
@@ -192,7 +225,9 @@ export default function App() {
             />
           )}
 
-          {activeMenu === 'saw' && <SawView sawResult={sawResult} />}
+          {activeMenu === 'saw' && (
+            <SawView sawResult={sawResult} initialStep={sawInitialStep} />
+          )}
 
           {activeMenu === 'evaluasi' && (
             <EvaluasiView
